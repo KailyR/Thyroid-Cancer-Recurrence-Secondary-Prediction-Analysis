@@ -1,0 +1,688 @@
+---
+title: "Thyroid Cancer Recurrence Secondary Prediction Analysis"
+author: "Kaily Rosal"
+date: "03-06-2026"
+output:
+  pdf_document: default
+  html_document: default
+---
+
+## Abstract
+
+__Introduction__
+
+
+Due to increasing thyroid cancer incidence rates and thyroid recurrence being associated with higher mortality rates, it is essential to predict which thyroid cancer patients are at risk for recurrence. This study is a secondary analysis of a retrospective cohort study that obtained 17 variables including clinicopathological and demographic features from 383 patients.
+
+
+__Methods__
+
+
+K-nearest neighbors, Support Vector Machines, Classification and Regression Tree (CART), Random Forest, Logistic Regression, Naïve Bayes, and Gradient Boosting Machine models were applied to the data to predict thyroid cancer recurrence. The models were compared using results from the 10 fold cross-validation approach. AUC, Specificity, and Sensitivity results were obtained. 
+
+
+__Results & Conclusion__
+
+Random Forest, Gradient Boosting Machine, Support Vector Machine, Classification and Regression Tree, and Naive Bayes (NB) had a high median AUC (0.97 and above). Logistic regression and k-nearest neighbors (KNN) had a moderately high median AUC, 0.95 and 0.93, respectively. The sensitivity rates for all models were above .92 and the specificity rates ranged between 0.61 and 0.90. K-nearest neighbors performed the worst in specificity (0.62). Across the folds of cross validation, Gradient Boosting Machine, Random Forest, Classification and Regression Tree, and Support Vector Machine had the best balance of sensitivity and specificity. Naive Bayes and Logistic regression performed moderately well in balancing the identification of thyroid cancer non-recurrence and recurrence cases. The k-Nearest Neighbors model performed poorly in predicting non-recurrence cases but was able to identify recurrence accurately. All models had a higher median sensitivity rate than median specificity rate. This suggests that there may be an imbalance in the dataset. 
+
+
+
+## Introduction
+
+Thyroid cancer incidence has increased since 1992 due to greater detection methods (National Cancer Institute, n.d.; Mayo Clinic, 2025). Thyroid cancer accounts for 0.4% of cancer deaths in the US. Recurrence of thyroid cancer is not common (Durante et al., 2013), but mortality can increase if not detected and treated early (Lin et al., 2009). There is a need to find what clinicopathological features lead to thyroid cancer recurrence and for models that can predict if a patient is at risk.
+
+A retrospective cohort study collected 17 variables (clinicopathological features and demographic features) from 383 patients that was diagnosed with differentiated thyroid cancer and used predictive models (K-nearest neighbors, support vector machines, and tree-based models) to predict recurrence. The duration of the study was 15 years, and the follow-up duration was at least 10 years. The data from this study is publicly available at UC Irvine Machine Learning Repository. In this study, the same models will be applied to the data, and in addition, a logistic model and Naïve Bayes will also be compared in terms of predictive ability. It is hypothesized that the logistic regression model and Naïve Bayes model will perform as well as the other models. In the original study, only a few predictors had a good predictive signal (Borzooei et al., 2024). This suggests that there will be noise that will affect the performance of some models such as K-Nearest Neighbors. 
+ 
+
+
+```{r, echo=FALSE}
+#There are 17 variables, and they are:
+#Age
+#Gender
+#Smoking
+#Hx.Smoking
+#Hx.Radiothreapy
+#Thyroid function
+#Physical Examination
+#Adenopathy
+#Pathology
+#Focality
+#Risk 
+#T
+#N
+#M
+#Stage
+#Response
+#Recurred. 
+
+```
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+#packages 
+
+library(pROC)
+```
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+data <- read.csv("Thyroid_Diff.csv")
+dim(data)
+sum(is.na(data)) #0 missing values 
+## Methodology
+summary(data) #all categorical except age
+```
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+
+```
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+library(caret)
+
+set.seed(1)
+
+train_control <- trainControl(
+  method = "cv",
+  number = 10,              # 10-fold CV
+  classProbs = TRUE,
+  summaryFunction = twoClassSummary,
+  savePredictions = "final"
+)
+
+
+```
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+#Logistic Regression
+set.seed(1)
+log_model <- train(
+  Recurred ~ .,
+  data = data,
+  method = "glm",
+  family = "binomial",
+  trControl = train_control,
+  metric = "ROC"
+)
+print(log_model)
+```
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+#K-Nearest Neighbors 
+set.seed(1)
+knn_model <- train(
+  Recurred ~ .,
+  data = data,
+  method = "knn",
+  trControl = train_control,,
+  tuneLength = 20,
+  metric = "ROC"
+)
+print(knn_model)
+```
+
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+#Support Vector Machine - Radial
+set.seed(1)
+svm_model <- train(
+  Recurred ~ .,
+  data = data,
+  method = "svmRadial",
+  trControl = train_control,
+  tuneLength = 10,
+  metric = "ROC"
+)
+print(svm_model)
+```
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+#Decision Tree -CART
+set.seed(1)
+tree_model <- train(
+  Recurred ~ .,
+  data = data,
+  method = "rpart",
+  trControl = train_control,
+  tuneLength = 10,
+  metric = "ROC"
+)
+print(tree_model)
+```
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+#Random Forest
+set.seed(1)
+rf_model <- train(
+  Recurred ~ .,
+  data = data,
+  method = "rf",
+  trControl = train_control,
+  tuneLength = 10,
+  metric = "ROC"
+)
+print(rf_model)
+```
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+#Naive Bayes
+x <- data[, names(data) != "Recurred"]
+y <- data$Recurred
+
+# 2. Train using the non-formula interface
+set.seed(1)
+nb_model <- train(
+  x = x,
+  y = y,
+  method = "nb",          # Or "naive_bayes" if using the naivebayes package
+  trControl = train_control,
+  metric = "ROC"
+)
+```
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+#Gradient Boosting
+set.seed(1)
+gbm_model <- train(
+  Recurred ~ .,
+  data = data,
+  method = "gbm",
+  trControl = train_control,
+  verbose = FALSE,
+  metric = "ROC"
+)
+print(gbm_model)
+```
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+library(knitr)
+results <- resamples(list(
+  Logistic = log_model,
+  KNN = knn_model,
+  SVM = svm_model,
+  Tree = tree_model,
+  RF = rf_model,
+  NB = nb_model,
+  GBM = gbm_model
+))
+
+summary(results)
+
+```
+
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+library(pROC)
+
+
+log_prob   <- predict(log_model, data, type = "prob")[, "Yes"]
+knn_prob   <- predict(knn_model, data, type = "prob")[, "Yes"]
+svm_prob   <- predict(svm_model, data, type = "prob")[, "Yes"]
+rf_prob    <- predict(rf_model, data, type = "prob")[, "Yes"]
+tree_prob  <- predict(tree_model, data, type = "prob")[, "Yes"]
+gbm_prob   <- predict(gbm_model, data, type = "prob")[, "Yes"]
+NB_prob    <- predict(nb_model, data, type = "prob")[, "Yes"]
+```
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+roc_log   <- roc(data$Recurred, log_prob)
+roc_knn   <- roc(data$Recurred, knn_prob)
+roc_svm   <- roc(data$Recurred, svm_prob)
+roc_rf    <- roc(data$Recurred, rf_prob)
+roc_tree  <- roc(data$Recurred, tree_prob)
+roc_gbm   <- roc(data$Recurred, gbm_prob)
+roc_nb   <- roc(data$Recurred, NB_prob)
+```
+
+
+
+
+ 
+
+## Methods
+
+ 
+According to the study, I obtained the data, the criteria for selection were patients with differentiated thyroid cancers. This includes papillary, micropapillary, and follicular. 383 patients were chosen for the retrospective cohort study, and the study was performed at only one medical center. The duration of the study was 15 years, and the follow-up duration was at least 10 years for each patient. The clinicopathological and demographic features that were recorded totaled 17 variables (see Table 1). The outcome of interest is thyroid cancer recurrence.
+
+
+The data had no missing values. All variables were categorical except for Age.  I evaluated model performance using a 10-fold validation approach. 9 folds were used for training and 1 for testing. I chose to create seven prediction models. The models that were made were K-nearest neighbors, Support Vector Machines, CART, Random Forest, Logistic Regression, Naïve Bayes, and Gradient Boosting. Hyperparameter tuning was automatically performed by using the caret package in r. The tuning parameter values were found for KNN, SVM, CART, RF, GBM models using a grid search approach used by the train() function. The k value for KNN was 5. The cost for SVM was 1, sigma was 0.02, and the type of kernel used was radial. The cp value for CART was 0. The mtry parameter for the RF model was 10. The GBM model parameter was set to 50 trees. The results I obtained were AUC values, specificity rates, and sensitivity rates for each model. Lastly, the ROC curve from each model was obtained and plotted in a ROC plot to compare predictive performance for each model.
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+
+# Load libraries
+library(dplyr)
+library(knitr)
+library(kableExtra)
+
+# 1. Input the data
+thyroid_data <- tibble::tribble(
+  ~Variable, ~Description, ~Categories,
+  "Age (continuous)", "Age of the patient when they were diagnosed", "Mean: 40 yrs old, Median: 37 yrs old, Min: 15 yrs old, Max: 82 yrs old",
+  "Gender (discrete)", "Gender of patient", "Female: 312 (81%), Male: 71 (19%)",
+  "Smoking (discrete)", "Current smoking status at the time of diagnosis", "Yes: 49 (13%), No: 334 (87%)",
+  "Hx.Smoking (discrete)", "History of smoking before diagnosis", "Yes: 28 (7%), No: 355 (93%)",
+  "Hx.Radiotherapy (discrete)", "History of radiation exposure to the head and neck region", "Yes: 376 (98%), No: 7 (2%)",
+  "Thyroid Function (discrete)", "Thyroid function classification", "Euthyroid: 332 (87%), Subclinical Hypothyroidism: 14 (4%), Subclinical Hyperthyroidism: 5 (1%), Clinical hypothyroidism: 12 (3%), Clinical hyperthyroidism: 20 (5%)",
+  "Physical Examination (discrete)", "Goiter status when examined", "Normal: 7 (2%), Single nodular goiter-right: 140 (36.5%), Single nodular goiter-left: 89 (23%), Multinodular goiter: 140 (36.5%), Diffuse goiter: 7 (2%)",
+  "Adenopathy (discrete)", "Distribution of lymph node enlargement", "No: 277 (72%), Right: 48 (13%), Left: 17 (4%), Bilateral: 32 (8%), Posterior: 2 (1%), Extensive: 7 (2%)",
+  "Pathology (discrete)", "The thyroid cancer subtype", "Papillary: 287 (75%), Micropapillary: 48 (13%), Follicular: 28 (7%), Hurthel cell: 20 (5%)",
+  "Focality (discrete)", "Number of tumor foci in the thyroid gland", "Uni-focal: 247 (64%), Multi-focal: 138 (36%)",
+  "Risk (discrete)", "Risk of recurrence category according to the ATA", "Low: 249 (65%), Intermediate: 102 (27%), High: 32 (8%)",
+  "T (discrete)", "Primary tumor size and extent", "T1a: 49 (13%), T1b: 43 (11%), T2: 151 (40%), T3a: 96 (25%), T3b: 16 (4%), T4a: 20 (5%), T4b: 8 (2%)",
+  "N (discrete)", "Presence and regional lymph node involvement", "N0: 268 (70%), N1a: 22 (6%), N1b: 93 (24%)",
+  "M (discrete)", "Presence or absence of distant metastasis", "M0: 355 (95%), M1: 18 (5%)",
+  "Stage (discrete)", "AJCC stage grouping", "I: 333 (87%), II: 32 (8%), III: 4 (1%), IVa: 3 (1%), IVb: 11 (3%)",
+  "Response (discrete)", "Initial response to treatment", "Excellent: 208 (54%), Indeterminate: 61 (16%), Biochemical incomplete: 23 (6%), Structural Incomplete: 91 (24%)",
+  "Recurred (discrete)", "Indicator of thyroid cancer recurrence during follow-up", "Yes: 108 (28%), No: 275 (72%)"
+)
+
+thyroid_data <- thyroid_data %>%
+  mutate(
+    Variable = gsub("_", "\\\\_", Variable),
+    Categories = gsub("%", "\\\\%", Categories),
+    Categories = gsub(", ", " \\\\newline ", Categories)
+  )
+
+# 3. Create the PDF-friendly table
+kable(thyroid_data, "latex", booktabs = TRUE, escape = FALSE, linesep = "",
+  caption = "Descriptive Statistics of Thyroid Cancer Patient Variables") %>%
+  kable_styling(
+    latex_options = c("striped"),
+    font_size = 8  # smaller font to fit page
+  ) %>%
+  column_spec(3, width = "9cm") %>%  # wrap long Categories column
+  column_spec(1, width = "3cm") %>%
+  column_spec(2, width = "5cm")
+```
+
+
+
+
+## Results
+
+
+__AUC values comparison__
+
+The predictive performance of the models were evaluated by comparing the AUC values, median specificity rates, and median sensitivity rates. Random Forest (RF), Gradient Boosting Machine (GBM), Support Vector Machine (SVM), Classification and Regression Tree (CART), and Naive Bayes (NB) had a high median AUC (0.97 and above). Logistic regression and k-nearest neighbors (KNN) had a moderately high median AUC, 0.95 and 0.93, respectively. RF and GBM had the highest median AUC of 0.99.
+
+__Sensitivity and Specificity Rate comparison__
+
+All models had a higher median sensitivity rate than median specificity rate. The sensitivity rates were above .94 and the median specificity rates ranged between 0.61 and 0.90. The median sensitivity rates were less variable than specificity, as seen in the boxplot below. Random Forest, Gradient Boosting Machine, Classification and Regression Tree, and Logistic regression had very similar median specificity rates. Naive Bayes performed slightly less accurately in specificity (0.85). K-nearest neighbors performed the worst in specificity (0.62).
+
+
+ 
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+library(knitr)
+set.seed(1)
+results <- resamples(list(
+  Logistic = log_model,
+  KNN = knn_model,
+  SVM = svm_model,
+  CART = tree_model,
+  RF = rf_model,
+  NB = nb_model,
+  GBM = gbm_model
+))
+
+summary(results)
+
+```
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+
+bwplot(results)
+
+library(knitr)
+library(kableExtra)
+
+# ---------------------------
+# ROC TABLE
+# ---------------------------
+roc_df <- data.frame(
+  Model = c("Logistic","KNN","SVM","CART","RF","NB","GBM"),
+  Min = c(0.8642857,0.8787879,0.9480519,0.9057239,0.9659091,0.9415584,0.9707792),
+  Q1 = c(0.9269931,0.9132546,0.9747475,0.9544102,0.9876022,0.9671717,0.9789562),
+  Median = c(0.9551467,0.9318182,0.9884560,0.9845418,0.9950697,0.9791847,0.9931818),
+  Mean = c(0.9501118,0.9316306,0.9839190,0.9714244,0.9911580,0.9774146,0.9889598),
+  Q3 = c(0.9878066,0.9544102,0.9983766,0.9927174,0.9991883,0.9926046,0.9978445),
+  Max = c(1,0.9764310,1,0.9983766,1,1,1)
+)
+
+kable(roc_df, caption = "ROC") %>%
+  kable_styling(full_width = FALSE)
+
+
+# ---------------------------
+# SENSITIVITY TABLE
+# ---------------------------
+sens_df <- data.frame(
+  Model = c("Logistic","KNN","SVM","CART","RF","NB","GBM"),
+  Min = c(0.9285714,0.9285714,0.9629630,0.9285714,0.9629630,0.8571429,0.9629630),
+  Q1 = c(0.9629630,0.9632937,0.9642857,0.9629630,0.9732143,0.9011243,1.0000000),
+  Median = c(0.9636243,1.0000000,1.0000000,0.9814815,1.0000000,0.9457672,1.0000000),
+  Mean = c(0.9710317,0.9818783,0.9854497,0.9746032,0.9890212,0.9384921,0.9927249),
+  Q3 = c(1,1,1,1,1,0.963955,1),
+  Max = c(1,1,1,1,1,1,1)
+)
+
+kable(sens_df, caption = "Sensitivity") %>%
+  kable_styling(full_width = FALSE)
+
+
+# ---------------------------
+# SPECIFICITY TABLE
+# ---------------------------
+spec_df <- data.frame(
+  Model = c("Logistic","KNN","SVM","CART","RF","NB","GBM"),
+  Min = c(0.7272727,0.3000000,0.8000000,0.8181818,0.8181818,0.5454545,0.7272727),
+  Q1 = c(0.8045455,0.5454545,0.8181818,0.8181818,0.8181818,0.8181818,0.8181818),
+  Median = c(0.9045455,0.6181818,0.9090909,0.9000000,0.9045455,0.8590909,0.9000000),
+  Mean = c(0.8609091,0.5809091,0.8981818,0.8890909,0.8990909,0.9045455,0.8709091),
+  Q3 = c(0.9090909,0.6363636,0.9772727,0.9090909,0.9772727,0.8718182,0.9090909),
+  Max = c(1,0.7272727,1,1,1,1,1)
+)
+
+kable(spec_df, caption = "Specificity") %>%
+  kable_styling(full_width = FALSE)
+
+
+```
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+library(pROC)
+
+
+log_prob   <- predict(log_model, data, type = "prob")[, "Yes"]
+knn_prob   <- predict(knn_model, data, type = "prob")[, "Yes"]
+svm_prob   <- predict(svm_model, data, type = "prob")[, "Yes"]
+rf_prob    <- predict(rf_model, data, type = "prob")[, "Yes"]
+tree_prob  <- predict(tree_model, data, type = "prob")[, "Yes"]
+gbm_prob   <- predict(gbm_model, data, type = "prob")[, "Yes"]
+NB_prob    <- predict(nb_model, data, type = "prob")[, "Yes"]
+```
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+roc_log   <- roc(data$Recurred, log_prob)
+roc_knn   <- roc(data$Recurred, knn_prob)
+roc_svm   <- roc(data$Recurred, svm_prob)
+roc_rf    <- roc(data$Recurred, rf_prob)
+roc_tree  <- roc(data$Recurred, tree_prob)
+roc_gbm   <- roc(data$Recurred, gbm_prob)
+roc_nb   <- roc(data$Recurred, NB_prob)
+```
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+#plot(roc_log, col = "blue", main = "ROC Curves for All Models", lwd = 2)
+
+#plot(roc_knn,   col = "red",    add = TRUE, lwd = 2)
+#plot(roc_svm,   col = "green",  add = TRUE, lwd = 2)
+#plot(roc_rf,    col = "purple", add = TRUE, lwd = 2)
+#plot(roc_tree,  col = "orange", add = TRUE, lwd = 2)
+#plot(roc_gbm,   col = "pink",   add = TRUE, lwd = 2)
+#plot(roc_nb,   col = "brown",   add = TRUE, lwd = 2)
+
+#legend("bottomright",
+       #legend = c("Logistic", "KNN", "SVM", "RF", "Tree", "GBM", "NB"),
+       #col = c("blue","red","green","purple","orange","pink", "brown"),
+       #lwd = 2)
+
+
+library(ggplot2)
+library(pROC)
+library(caret)
+
+# List all your models
+models <- list(
+  Logistic = log_model,
+  KNN      = knn_model,
+  SVM      = svm_model,
+  CART     = tree_model,
+  RF       = rf_model,
+  GBM      = gbm_model,
+  NB       = nb_model
+)
+
+# Define colors for consistency (use same colors as previous plots)
+model_colors <- c(
+  "Logistic" = "#1b9e77",
+  "KNN"      = "red",
+  "SVM"      = "purple",
+  "CART"     = "#e7298a",
+  "RF"       = "#66a61e",
+  "GBM"      = "#e6ab02",
+  "NB"       = "blue"
+)
+
+# Compute ROC objects and AUC for each model
+roc_list <- lapply(models, function(model) {
+  # Use the CV predictions stored in $pred
+  roc_obj <- roc(model$pred$obs, model$pred$Yes)
+  auc_val <- round(auc(roc_obj), 3)
+  list(roc = roc_obj, auc = auc_val)
+})
+
+# Prepare legend labels with AUC
+auc_labels <- sapply(names(roc_list), function(name) {
+  paste0(name, " (AUC = ", roc_list[[name]]$auc, ")")
+})
+names(auc_labels) <- names(roc_list)
+
+# Extract ROC objects for plotting
+roc_only <- lapply(roc_list, `[[`, "roc")
+
+# Plot ROC curves with consistent colors and AUC in legend
+ggroc(roc_only, aes = c("color")) +
+  scale_color_manual(values = model_colors, labels = auc_labels) +
+  ggtitle("10-fold CV ROC Curves for All Models") +
+  theme_minimal() +
+  theme(legend.title = element_blank())
+```
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+###################
+
+library(ggplot2)
+library(pROC)
+library(caret)
+
+# List all your models
+models <- list(
+  Logistic = log_model,
+  KNN      = knn_model,
+  SVM      = svm_model,
+  CART     = tree_model,
+  RF       = rf_model,
+  GBM      = gbm_model,
+  NB       = nb_model
+)
+
+# Define colors for consistency (same as previous plots)
+model_colors <- c(
+  "Logistic" = "#1b9e77",
+  "KNN"      = "red",
+  "SVM"      = "purple",
+  "CART"     = "#e7298a",
+  "RF"       = "#66a61e",
+  "GBM"      = "#e6ab02",
+  "NB"       = "blue"
+)
+
+# Compute ROC objects using CV predictions
+roc_list <- lapply(models, function(model) {
+  roc(model$pred$obs, model$pred$Yes)
+})
+
+# Plot ROC curves with consistent colors, no AUC in legend
+ggroc(roc_list, aes = c("color")) +
+  scale_color_manual(values = model_colors) +
+  ggtitle("10-fold CV ROC Curves for All Models") +
+  theme_minimal() +
+  theme(legend.title = element_blank())
+```
+
+
+
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+
+##### keep 
+library(dplyr)
+library(pROC)
+library(caret)
+library(knitr)
+library(kableExtra)
+
+# Make sure your trainControl saves predictions
+train_control <- trainControl(
+  method = "cv",
+  number = 10,
+  classProbs = TRUE,
+  summaryFunction = twoClassSummary,
+  savePredictions = "final"
+)
+
+
+# Function to summarize model with fold-level range
+summarize_model <- function(model){
+  pred_df <- model$pred
+  if(!is.null(model$bestTune)){
+    # Keep only best tuning parameter combination
+    for(param in names(model$bestTune)){
+      pred_df <- pred_df %>% filter(.data[[param]] == model$bestTune[[param]])
+    }
+  }
+  
+  # Compute fold-level metrics
+  folds <- unique(pred_df$Resample)
+  
+  auc_folds <- c()
+  sens_folds <- c()
+  spec_folds <- c()
+  
+  for(fold in folds){
+    df_fold <- pred_df %>% filter(Resample == fold)
+    
+    # ROC/AUC
+    roc_obj <- roc(df_fold$obs, df_fold$Yes, levels = c("No","Yes"))
+    auc_folds <- c(auc_folds, as.numeric(auc(roc_obj)))
+    
+    # Confusion matrix for Sens/Spec
+    cm <- confusionMatrix(df_fold$pred, df_fold$obs, positive = "Yes")
+    sens_folds <- c(sens_folds, cm$byClass["Sensitivity"])
+    spec_folds <- c(spec_folds, cm$byClass["Specificity"])
+  }
+  
+  # Calculate mean ± range
+  auc_str <- paste0(round(mean(auc_folds),3), " ± ", round(max(auc_folds)-min(auc_folds),3))
+  sens_str <- paste0(round(mean(sens_folds),3), " ± ", round(max(sens_folds)-min(sens_folds),3))
+  spec_str <- paste0(round(mean(spec_folds),3), " ± ", round(max(spec_folds)-min(spec_folds),3))
+  
+  data.frame(
+    Model = model$method,
+    AUC = auc_str,
+    Sensitivity = sens_str,
+    Specificity = spec_str
+  )
+}
+
+# Apply to your models
+models <- list(log_model, knn_model, svm_model, tree_model, rf_model, gbm_model, nb_model)
+
+results_list <- lapply(models, summarize_model)
+results_df <- bind_rows(results_list)
+
+# Pretty table
+kable(results_df, caption = "10-fold CV Model Performance (mean ± range)") %>%
+  kable_styling(full_width = F, position = "center")
+```
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, include=FALSE}
+library(pROC)
+library(dplyr)
+library(knitr)
+
+# List of probabilities with explicit model names
+probs <- list(
+  Logistic = log_prob,
+  KNN      = knn_prob,
+  SVM      = svm_prob,
+  RF       = rf_prob,
+  CART     = tree_prob,
+  GBM      = gbm_prob,
+  NB       = NB_prob
+)
+
+# Function to calculate metrics
+calc_metrics <- function(probs_vec, truth) {
+  roc_obj <- roc(truth, probs_vec, quiet = TRUE)
+  ci_obj  <- ci.auc(roc_obj)  # ROC AUC CI
+
+  coords_obj <- coords(
+    roc_obj, x = "best", best.method = "youden",
+    ret = c("sensitivity", "specificity"), transpose = FALSE
+  )
+
+  auc_mean <- auc(roc_obj)
+  auc_ci   <- (ci_obj[3] - ci_obj[2]) / 2
+  sens     <- coords_obj$sensitivity
+  spec     <- coords_obj$specificity
+  sens_ci  <- 0  # placeholder
+  spec_ci  <- 0  # placeholder
+
+  data.frame(
+    ROC         = sprintf("%.2f ± %.2f", auc_mean, auc_ci),
+    Sensitivity = sprintf("%.2f ± %.2f", sens, sens_ci),
+    Specificity = sprintf("%.2f ± %.2f", spec, spec_ci)
+  )
+}
+
+# Apply to all models and attach model names
+metrics_table <- bind_rows(
+  lapply(probs, calc_metrics, truth = data$Recurred),
+  .id = "Model"
+)
+
+# Display table
+kable(metrics_table, caption = "ROC Metrics for All Models")
+```
+
+
+## Discussion
+
+
+Overall, the results suggest that, across the folds of cross validation, Gradient Boosting Machine, Random Forest, Classification and Regression Tree, and Support Vector Machine had the best balance of sensitivity and specificity. Naive Bayes and Logistic regression performed moderately well in balancing the identification of thyroid cancer non-recurrence and recurrence cases but not as well as the tree-based models and the SVM model. The k-Nearest Neighbors model performed poorly in predicting non-recurrence cases but was able to identify recurrence accurately. If the clinician’s goal is to detect thyroid cancer recurrence while also not over-treating the patients who will not experience recurrence, either Gradient Boosting Machine, Random Forest, Classification and Regression Tree, or the Support Vector Machine model seems to achieve this goal in this cohort.
+
+__Limitations and Future Research__
+
+The models were able to identify recurrence cases more than non-recurrence cases. The results suggest that the predictive ability of these models is affected by recurrence cases having more features in common than non-recurrence cases. It is possible that there is an imbalance of the recurrence variable in the dataset that is affecting the results (28% of patients had recurrence and 72% did not; see Table 1). k-Nearest Neighbors predictive performance in non-recurrence patients was likely by the number of predictors in the model causing the curse of dimensionality. There were limitations due to the study design of the original study. The data was obtained from one medical center, and there was no external validation on that data (Borzooei et al., 2024). The follow-up time for the patients was variable between 10 and 15 years. This may have introduced bias into the study. While the models had high predictive performance overall, further research is needed to see if the models tested in this study work well for a larger dataset at different medical sites.
+
+
+## References
+
+Borzooei, S., Briganti, G., Golparian, M., Lechien, J. R., & Tarokhian, A. (2024). Machine learning for risk stratification of thyroid cancer patients: a 15-year cohort study. European archives of oto-rhino-laryngology : official journal of the European Federation of Oto-Rhino-Laryngological Societies (EUFOS) : affiliated with the German Society for Oto-Rhino-Laryngology - Head and Neck Surgery, 281(4), 2095–2104. https://doi.org/10.1007/s00405-023-08299-w
+
+
+Durante, C., Montesano, T., Torlontano, M., Attard, M., Monzani, F., Tumino, S., Costante, G., Meringolo, D., Bruno, R., Trulli, F., Massa, M., Maniglia, A., D’Apollo, R., Giacomelli, L., Ronga, G., & Filetti, S. (2013). Papillary thyroid cancer: Time course of recurrences during postsurgery surveillance. The Journal of Clinical Endocrinology & Metabolism, 98(2), 636–642. https://doi.org/10.1210/jc.2012-3401
+
+
+Lin, J.-D., Hsueh, C., & Chao, T.-C. (2009). Early recurrence of papillary and follicular thyroid carcinoma predicts a worse outcome. Thyroid, 19(10), 1053–1059. https://doi.org/10.1089/thy.2009.0133
+
+
+Mayo Clinic. (2025, December 23). Thyroid cancer: Symptoms & causes. https://www.mayoclinic.org/diseases-conditions/thyroid-cancer/symptoms-causes/syc-20354161
+
+
+National Cancer Institute. (n.d.). Cancer stat facts: Thyroid cancer. https://seer.cancer.gov/statfacts/html/thyro.html
